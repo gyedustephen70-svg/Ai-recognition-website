@@ -1,0 +1,174 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Face Detection</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f6fb;
+      color: #172033;
+    }
+    header {
+      background: #14213d;
+      color: white;
+      padding: 25px;
+      text-align: center;
+    }
+    main {
+      max-width: 650px;
+      margin: 45px auto;
+      padding: 25px;
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 5px 25px #0001;
+    }
+    h2 { text-align: center; }
+    p { text-align: center; color: #64748b; }
+    .upload {
+      display: block;
+      padding: 35px;
+      margin: 25px 0;
+      border: 2px dashed #2563eb;
+      border-radius: 12px;
+      text-align: center;
+      cursor: pointer;
+    }
+    input { max-width: 100%; }
+    img {
+      display: none;
+      width: 100%;
+      max-height: 350px;
+      object-fit: contain;
+      margin: 20px auto;
+    }
+    button {
+      width: 100%;
+      padding: 15px;
+      border: 0;
+      border-radius: 8px;
+      background: #2563eb;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    pre {
+      background: #f1f5f9;
+      padding: 15px;
+      border-radius: 8px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>AI Face Detection System</h1>
+  <p style="color:white">Powered by Ultralytics YOLO</p>
+</header>
+
+<main>
+  <h2>Upload Your Picture</h2>
+  <p>Choose an image for AI face detection.</p>
+
+  <label class="upload">
+    <strong>Choose an image</strong>
+    <br><br>
+    <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp">
+  </label>
+
+  <img id="preview" alt="Image preview">
+
+  <button id="analyzeBtn" disabled>Analyze Image</button>
+
+  <h3>Detection Results</h3>
+  <pre id="results">Your results will appear here.</pre>
+</main>
+
+<footer>
+  AI Face Detection | Ultralytics
+</footer>
+
+<script>
+  const imageInput = document.getElementById("imageInput");
+  const preview = document.getElementById("preview");
+  const analyzeBtn = document.getElementById("analyzeBtn");
+  const results = document.getElementById("results");
+
+  let selectedFile = null;
+
+  imageInput.addEventListener("change", () => {
+    selectedFile = imageInput.files[0];
+
+    if (!selectedFile) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(selectedFile.type)) {
+      results.textContent = "Please choose a JPG, PNG or WebP image.";
+      return;
+    }
+
+    if (selectedFile.size > 3 * 1024 * 1024) {
+      results.textContent = "Please choose an image smaller than 3 MB.";
+      selectedFile = null;
+      analyzeBtn.disabled = true;
+      return;
+    }
+
+    preview.src = URL.createObjectURL(selectedFile);
+    preview.style.display = "block";
+    analyzeBtn.disabled = false;
+    results.textContent = "Image ready. Click Analyze Image.";
+  });
+
+  analyzeBtn.addEventListener("click", async () => {
+    if (!selectedFile) return;
+
+    analyzeBtn.disabled = true;
+    results.textContent = "Analyzing your image. Please wait...";
+
+    try {
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(selectedFile);
+      });
+
+      const response = await fetch("/api/detect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          image: base64,
+          contentType: selectedFile.type
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Detection failed.");
+      }
+
+      results.textContent = JSON.stringify(data, null, 2);
+
+    } catch (error) {
+      results.textContent = "Error: " + error.message;
+    } finally {
+      analyzeBtn.disabled = false;
+    }
+  });
+</script>
+
+</body>
+</html>
