@@ -195,7 +195,7 @@ if (data.images && data.images.length > 0) {
 
     output += `Person ${index + 1}\n`;
 
-    if (confidence < 75) {
+   if (confidence < 65) {
         output += `Name: Unknown\n`;
     } else {
         output += `Name: ${face.name}\n`;
