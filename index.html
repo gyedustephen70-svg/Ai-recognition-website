@@ -190,11 +190,20 @@ if (data.images && data.images.length > 0) {
     } else {
         output = "✅ FACE DETECTED\n\n";
 
-        detections.forEach((face, index) => {
-            output += `Person ${index + 1}\n`;
-            output += `Name: ${face.name}\n`;
-            output += `Confidence: ${(face.confidence * 100).toFixed(2)}%\n\n`;
-        });
+       detections.forEach((face, index) => {
+    const confidence = face.confidence * 100;
+
+    output += `Person ${index + 1}\n`;
+
+    if (confidence < 75) {
+        output += `Name: Unknown\n`;
+    } else {
+        output += `Name: ${face.name}\n`;
+    }
+
+    output += `Confidence: ${confidence.toFixed(2)}%\n\n`;
+});
+
     }
 } else {
     output = "No results returned.";
