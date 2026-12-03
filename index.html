@@ -180,7 +180,27 @@ results.textContent = output;
         throw new Error(data.error || "Detection failed.");
       }
 
-      results.textContent = JSON.stringify(data, null, 2);
+     let output = "";
+
+if (data.images && data.images.length > 0) {
+    const detections = data.images[0].results;
+
+    if (!detections || detections.length === 0) {
+        output = "❌ No face detected";
+    } else {
+        output = "✅ FACE DETECTED\n\n";
+
+        detections.forEach((face, index) => {
+            output += `Person ${index + 1}\n`;
+            output += `Name: ${face.name}\n`;
+            output += `Confidence: ${(face.confidence * 100).toFixed(2)}%\n\n`;
+        });
+    }
+} else {
+    output = "No results returned.";
+}
+
+results.textContent = output;
 
     } catch (error) {
       results.textContent = "Error: " + error.message;
